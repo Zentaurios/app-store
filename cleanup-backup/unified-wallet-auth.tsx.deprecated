@@ -1,0 +1,122 @@
+'use client'
+
+import { createContext, useContext, useState, useEffect, ReactNode } from 'react'
+import { useAccount } from 'wagmi'
+import { getProfileByWallet } from '@/app/actions/enhanced-wallet-auth'
+
+interface AuthProfile {
+  id: string
+  wallet_address: string
+  display_name: string
+  username: string
+  created_at: string
+  [key: string]: any
+}
+
+interface AuthState {
+  profile: AuthProfile | null
+  isLoading: boolean
+  isAuthenticated: boolean
+  mounted: boolean
+  error: string | null
+}
+
+interface UnifiedWalletAuthContextType extends AuthState {
+  refreshAuth: () => Promise<void>
+  clearAuth: () => void
+  setProfile: (profile: AuthProfile | null) => void
+}
+
+const UnifiedWalletAuthContext = createContext<UnifiedWalletAuthContextType | null>(null)
+
+export function useUnifiedWalletAuth() {
+  const context = useContext(UnifiedWalletAuthContext)
+  if (!context) {
+    throw new Error('useUnifiedWalletAuth must be used within UnifiedWalletAuthProvider')
+  }
+  return context
+}
+
+interface UnifiedWalletAuthProviderProps {
+  children: ReactNode
+}
+
+export function UnifiedWalletAuthProvider({ children }: UnifiedWalletAuthProviderProps) {
+  const [mounted, setMounted] = useState(false)
+  const [profile, setProfile] = useState<AuthProfile | null>(null)
+  const [isLoading, setIsLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const { address, isConnected } = useAccount()
+
+  // Computed auth state
+  const isAuthenticated = Boolean(mounted && isConnected && address && profile)
+
+  // Handle hydration
+  useEffect(() => {
+    setMounted(true)
+  }, [])
+
+  // Load profile when wallet connects
+  useEffect(() => {
+    if (mounted && isConnected && address && !profile && !isLoading) {
+      loadProfile()
+    }
+  }, [mounted, isConnected, address, profile, isLoading])
+
+  // Clear profile when wallet disconnects
+  useEffect(() => {
+    if (mounted && !isConnected && profile) {
+      clearAuth()
+    }
+  }, [mounted, isConnected, profile])
+
+  const loadProfile = async () => {
+    if (!address) return
+
+    setIsLoading(true)
+    setError(null)
+    
+    try {
+      const result = await getProfileByWallet(address)
+      if (result.profile && result.user) {
+        setProfile(result.profile)
+      } else {
+        setProfile(null)
+      }
+    } catch (err) {
+      console.error('Failed to load profile:', err)
+      setError(err instanceof Error ? err.message : 'Failed to load profile')
+      setProfile(null)
+    } finally {
+      setIsLoading(false)
+    }
+  }
+
+  const refreshAuth = async () => {
+    if (address) {
+      await loadProfile()
+    }
+  }
+
+  const clearAuth = () => {
+    setProfile(null)
+    setError(null)
+  }
+
+  const value: UnifiedWalletAuthContextType = {
+    profile,
+    isLoading,
+    isAuthenticated,
+    mounted,
+    error,
+    refreshAuth,
+    clearAuth,
+    setProfile
+  }
+
+  return (
+    <UnifiedWalletAuthContext.Provider value={value}>
+      {children}
+    </UnifiedWalletAuthContext.Provider>
+  )
+}

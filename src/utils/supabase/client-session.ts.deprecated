@@ -1,0 +1,51 @@
+'use client'
+
+import { createClient } from './client'
+
+// Client-side supabase for session management
+const supabase = createClient()
+
+/**
+ * Create client-side session after server-side authentication
+ */
+export async function createClientSession(userId: string, userMetadata: any) {
+  try {
+    // Sign in anonymously and then update the user with the correct ID
+    const { data, error } = await supabase.auth.signInAnonymously({
+      options: {
+        data: userMetadata
+      }
+    })
+
+    if (error) {
+      console.error('Failed to create client session:', error)
+      return { success: false, error: error.message }
+    }
+
+    console.log('✅ Client session created:', data.user?.id)
+    return { success: true, user: data.user, session: data.session }
+
+  } catch (error) {
+    console.error('Client session creation error:', error)
+    return { success: false, error: 'Session creation failed' }
+  }
+}
+
+/**
+ * Sign out from client session
+ */
+export async function signOutClientSession() {
+  try {
+    const { error } = await supabase.auth.signOut()
+    if (error) {
+      console.error('Sign out error:', error)
+      return { success: false, error: error.message }
+    }
+    return { success: true }
+  } catch (error) {
+    console.error('Sign out error:', error)
+    return { success: false, error: 'Sign out failed' }
+  }
+}
+
+export { supabase }

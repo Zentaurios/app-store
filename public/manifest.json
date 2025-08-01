@@ -1,0 +1,26 @@
+{
+  "name": "Base App Store",
+  "short_name": "Base Apps",
+  "description": "Discover, create, and deploy AI-generated mini applications on Base",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#0052ff",
+  "orientation": "portrait-primary",
+  "categories": ["productivity", "developer", "business", "finance"],
+  "lang": "en",
+  "scope": "/",
+  "icons": [
+    {
+      "src": "/logo/Base_Symbol_Blue.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/favicon.ico",
+      "sizes": "32x32",
+      "type": "image/x-icon"
+    }
+  ]
+}
